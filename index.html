@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
+        <title>Alphabeculator™</title>
+        <style>
+            @font-face {
+                font-family: "Alfabeto";
+                src: url("font/alfabeto.ttf") format("truetype");
+                font-weight: normal;
+                font-style: normal;
+                font-display: swap;
+            }
+
+            * {
+                box-sizing: border-box;
+                user-select: none;
+            }
+
+            :root {
+                --bg-sun: #f7b85a;
+                --panel-blue: #00b4ff;
+                --key-green: #9be17a;
+                --cluster-blue: #59aef6;
+                --dark-bg: #2b2b2b;
+                --soft-white: #fef9e8;
+                --shadow-sm: 0 4px 0 rgba(0, 0, 0, 0.12);
+                --radius-md: 12px;
+                --radius-sm: 10px;
+                --capslock-color: #5b3a7a;
+                --capslock-shadow: #3d2555;
+            }
+
+            body {
+                min-height: 100vh;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: linear-gradient(145deg, #1a2a2f, #0f1a1f);
+                padding: 20px;
+                font-family:
+                    "Inter",
+                    system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    sans-serif;
+            }
+
+            .device {
+                width: min(1400px, 96vw);
+                max-width: 1400px;
+                border-radius: 32px;
+                padding: 1.2rem;
+                background: linear-gradient(180deg, #ff6b8b 0%, #ff6b8b 12%, #f7b85a 12%);
+                box-shadow: 0 20px 35px rgba(0, 0, 0, 0.5);
+                transition: all 0.2s;
+            }
+
+            .panel {
+                background: var(--bg-sun);
+                border-radius: 20px;
+                padding: 1.2rem;
+            }
+
+            .display {
+                background: var(--panel-blue);
+                border-radius: 18px;
+                padding: 0.8rem 1.5rem;
+                box-shadow:
+                    inset 0 1px 4px rgba(0, 0, 0, 0.1),
+                    0 6px 0 rgba(0, 0, 0, 0.2);
+                margin-bottom: 1.5rem;
+                min-height: 88px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .equation-line {
+                text-align: right;
+                font-size: clamp(14px, 2vw, 22px);
+                font-weight: 600;
+                color: rgba(255, 255, 255, 0.7);
+                text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.15);
+                font-family: "Alfabeto", "Courier New", monospace;
+                letter-spacing: 1px;
+                min-height: 1.6em;
+                transition: opacity 0.2s;
+                opacity: 0;
+                pointer-events: none;
+                padding-right: 2px;
+                word-break: break-all;
+                overflow-wrap: anywhere;
+            }
+            .equation-line.visible {
+                opacity: 1;
+            }
+
+            .text {
+                font-size: clamp(32px, 5.5vw, 62px);
+                font-weight: bold;
+                letter-spacing: 2px;
+                color: white;
+                text-shadow:
+                    2px 2px 0 #004466,
+                    0 0 1px white;
+                text-transform: none;
+                word-break: break-all;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                font-family: "Alfabeto", "Courier New", monospace;
+                -webkit-text-stroke: 1px white;
+                text-align: left;
+                transition: text-align 0.15s ease;
+                line-height: 1.2;
+            }
+            .text.right-align {
+                text-align: right;
+            }
+
+            .keyboard {
+                display: grid;
+                grid-template-columns: 1.8fr 0.9fr 0.7fr;
+                gap: 1rem;
+            }
+
+            .alphabets-wrapper {
+                display: flex;
+                flex-direction: column;
+                gap: 1.2rem;
+            }
+
+            .group-card {
+                background: rgba(0, 0, 0, 0.04);
+                border-radius: 20px;
+                padding: 0.7rem 0.5rem 0.8rem 0.5rem;
+                backdrop-filter: brightness(1.01);
+            }
+
+            .key-grid {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 0.7rem;
+            }
+
+            .key {
+                background: var(--key-green);
+                border-radius: var(--radius-sm);
+                padding: 0.8rem 0.2rem;
+                text-align: center;
+                font-weight: bold;
+                font-size: clamp(1rem, 2.2vw, 1.6rem);
+                box-shadow: var(--shadow-sm);
+                cursor: pointer;
+                transition: 0.05s linear;
+                color: #1a3f1a;
+                font-family: "Alfabeto", "Inter", sans-serif;
+                -webkit-text-stroke: 0.7px #1a3f1a;
+                text-shadow: 0 0 0.5px #0f2b0f;
+            }
+            .key:active,
+            .cluster:active,
+            .op-item:active,
+            .capslock-btn:active {
+                transform: translateY(2px);
+                box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+            }
+
+            .middle-col {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                gap: 0.8rem;
+            }
+
+            .clusters-wrapper {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 0;
+            }
+
+            .clusters {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.7rem;
+                width: 100%;
+                align-content: center;
+            }
+
+            .cluster {
+                background: var(--cluster-blue);
+                border-radius: var(--radius-sm);
+                padding: 0.8rem 0.2rem;
+                text-align: center;
+                font-weight: bold;
+                font-size: clamp(1rem, 2vw, 1.5rem);
+                color: #022b44;
+                box-shadow: var(--shadow-sm);
+                cursor: pointer;
+                font-family: "Alfabeto", "Inter", sans-serif;
+                -webkit-text-stroke: 0.7px #022b44;
+                text-shadow: 0 0 0.5px #011a2e;
+            }
+
+            .capslock-btn {
+                flex: 0 0 auto;
+                height: 56px;
+                min-height: 56px;
+                background: var(--capslock-color);
+                color: #f0e8fa;
+                text-align: center;
+                padding: 0 0.5rem;
+                border-radius: 16px;
+                font-size: clamp(16px, 2vw, 24px);
+                font-weight: bold;
+                cursor: pointer;
+                box-shadow: 0 5px 0 var(--capslock-shadow);
+                transition: 0.05s linear;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                font-family: "Alfabeto", "Inter", sans-serif;
+                -webkit-text-stroke: 0.6px #d4c0e8;
+                text-shadow: 0 0 0.5px #b8a0d0;
+                letter-spacing: 1px;
+                position: relative;
+            }
+
+            .capslock-indicator {
+                display: inline-block;
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                background: #555;
+                box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.4);
+                transition:
+                    background 0.15s,
+                    box-shadow 0.15s;
+                flex-shrink: 0;
+                border: 1px solid rgba(255, 255, 255, 0.15);
+            }
+            .capslock-indicator.on {
+                background: #66e066;
+                box-shadow:
+                    0 0 16px #66e066,
+                    0 0 32px rgba(102, 224, 102, 0.4),
+                    inset 0 0 6px rgba(255, 255, 255, 0.3);
+            }
+            .capslock-btn.active-caps {
+                box-shadow:
+                    0 5px 0 var(--capslock-shadow),
+                    0 0 20px rgba(102, 224, 102, 0.15);
+            }
+
+            .ops {
+                display: flex;
+                flex-direction: column;
+                gap: 0.8rem;
+                justify-content: space-evenly;
+            }
+
+            .op-item {
+                background: #111;
+                color: white;
+                text-align: center;
+                padding: 0.8rem 0;
+                border-radius: 16px;
+                font-size: clamp(28px, 4vw, 48px);
+                font-weight: bold;
+                cursor: pointer;
+                box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+                transition: 0.05s linear;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: "Alfabeto", "Inter", sans-serif;
+                -webkit-text-stroke: 1px white;
+                text-shadow: 0 0 1px white;
+                flex: 1;
+                min-height: 64px;
+            }
+
+            .op-backspace {
+                background: #ff9800;
+                font-size: clamp(32px, 4.5vw, 52px);
+            }
+            .op-clear {
+                background: #f44336;
+            }
+            .op-plus {
+                background: #cfd7df;
+                color: #1e2a32;
+                -webkit-text-stroke: 0.8px #1e2a32;
+                text-shadow: 0 0 0.5px #0d1317;
+            }
+            .op-equal {
+                background: #1e3b2c;
+                color: #f9e45b;
+                -webkit-text-stroke: 0.8px #f9e45b;
+                text-shadow: 0 0 0.5px #a8922c;
+            }
+
+            .footer {
+                margin-top: 1.5rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .small {
+                font-size: clamp(11px, 1.8vw, 15px);
+                font-weight: 600;
+                color: #2c3a1f;
+                background: rgba(255, 255, 200, 0.6);
+                padding: 4px 12px;
+                border-radius: 40px;
+            }
+
+            .toggle-btn,
+            .pronounce-btn {
+                background: #e2e6ea;
+                border: none;
+                font-weight: bold;
+                font-size: clamp(12px, 2vw, 1rem);
+                padding: 8px 16px;
+                border-radius: 40px;
+                cursor: pointer;
+                transition: 0.1s;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+                font-family: "Alfabeto", "Inter", sans-serif;
+                -webkit-text-stroke: 0.5px #1e2a32;
+                text-shadow: 0 0 0.3px #0d1317;
+            }
+            .toggle-btn.active,
+            .pronounce-btn.active {
+                background: #4caf50;
+                color: white;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+                -webkit-text-stroke: 0.6px white;
+                text-shadow: 0 0 0.5px white;
+            }
+            .pronounce-btn.active {
+                background: #ff9800;
+                color: #2d2b1f;
+                -webkit-text-stroke: 0.6px #2d2b1f;
+                text-shadow: 0 0 0.5px #1a1810;
+            }
+
+            @media (max-width: 720px) {
+                .keyboard {
+                    grid-template-columns: 1fr;
+                    gap: 1.2rem;
+                }
+                .ops {
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                }
+                .op-item {
+                    flex: 1;
+                    padding: 0.7rem 0;
+                    min-height: 56px;
+                }
+                .key-grid {
+                    grid-template-columns: repeat(5, 1fr);
+                    gap: 0.5rem;
+                }
+                .capslock-btn {
+                    height: 52px;
+                    min-height: 52px;
+                    font-size: clamp(14px, 2.8vw, 20px);
+                    padding: 0 0.4rem;
+                    gap: 8px;
+                }
+                .capslock-indicator {
+                    width: 12px;
+                    height: 12px;
+                }
+                .display {
+                    min-height: 72px;
+                    padding: 0.6rem 1.2rem;
+                }
+                .text {
+                    font-size: clamp(26px, 5vw, 44px);
+                }
+            }
+
+            @media (max-width: 540px) {
+                .key-grid {
+                    grid-template-columns: repeat(4, 1fr);
+                }
+                .clusters {
+                    grid-template-columns: repeat(3, 1fr);
+                }
+                .capslock-btn {
+                    height: 48px;
+                    min-height: 48px;
+                    font-size: clamp(12px, 2.4vw, 18px);
+                    gap: 6px;
+                    padding: 0 0.3rem;
+                }
+                .capslock-indicator {
+                    width: 10px;
+                    height: 10px;
+                }
+                .display {
+                    min-height: 64px;
+                    padding: 0.5rem 1rem;
+                }
+                .text {
+                    font-size: clamp(22px, 4.5vw, 36px);
+                }
+                .equation-line {
+                    font-size: clamp(11px, 1.8vw, 16px);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="device">
+            <div class="panel">
+                <div class="display">
+                    <div class="equation-line" id="equationDisplay"></div>
+                    <div class="text" id="wordDisplay">—</div>
+                </div>
+
+                <div class="keyboard">
+                    <div class="alphabets-wrapper">
+                        <div class="group-card">
+                            <div class="key-grid" id="group1Container"></div>
+                        </div>
+                        <div class="group-card">
+                            <div class="key-grid" id="group2Container"></div>
+                        </div>
+                    </div>
+
+                    <div class="middle-col">
+                        <div class="clusters-wrapper">
+                            <div class="clusters" id="clustersContainer"></div>
+                        </div>
+                        <div class="capslock-btn" id="capslockBtn">
+                            <span class="capslock-indicator" id="capslockIndicator"></span>
+                            <span class="capslock-label">Caps Lock</span>
+                        </div>
+                    </div>
+
+                    <div class="ops">
+                        <div class="op-item op-equal" id="speakWordBtn">=</div>
+                        <div class="op-item op-plus" id="plusBtn">+</div>
+                        <div class="op-item op-backspace" id="backspaceBtn">⌫</div>
+                        <div class="op-item op-clear" id="clearBtn">C</div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <div class="small">© 2026 Alphabeculator™ | All rights reserved.</div>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap">
+                        <button id="listenToggleBtn" class="toggle-btn">🔇 Listen mode OFF</button>
+                        <button id="pronounceToggleBtn" class="pronounce-btn">🗣️ Alphabet</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let currentAudio = null;
+
+            function playSound(url, fallbackUrl) {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                    currentAudio = null;
+                }
+
+                const audio = new Audio(url);
+                currentAudio = audio;
+
+                audio.play().catch(() => {
+                    if (fallbackUrl) {
+                        currentAudio = null;
+                        playSound(fallbackUrl);
+                    } else {
+                        currentAudio = null;
+                    }
+                });
+
+                audio.addEventListener("ended", () => {
+                    if (currentAudio === audio) {
+                        currentAudio = null;
+                    }
+                });
+            }
+
+            const SOUND_EXT = ".mp3";
+            let currentSoundFolder = "button-sounds/";
+            let pronounceMode = false;
+
+            let tokens = [];
+            let listenMode = false;
+
+            let capsLockOn = false;
+            let postEquals = false;
+
+            const wordDisplaySpan = document.getElementById("wordDisplay");
+            const equationDisplaySpan = document.getElementById("equationDisplay");
+            const capslockBtn = document.getElementById("capslockBtn");
+            const capslockIndicator = document.getElementById("capslockIndicator");
+
+            function refreshDisplay() {
+                if (!tokens.length) {
+                    wordDisplaySpan.textContent = "—";
+                    return;
+                }
+                const displayStr = tokens.map((t) => (t === "+" ? "+" : t)).join("");
+                wordDisplaySpan.textContent = displayStr;
+            }
+
+            function playSoundForToken(token) {
+                if (!token || token === "+") return;
+                const url = currentSoundFolder + token.toLowerCase() + "_btn" + SOUND_EXT;
+                playSound(url);
+            }
+
+            function playPlusSound() {
+                playSound("operation-button-sounds/plus.mp3");
+            }
+
+            function resetPostEquals() {
+                postEquals = false;
+                equationDisplaySpan.textContent = "";
+                equationDisplaySpan.classList.remove("visible");
+                wordDisplaySpan.classList.remove("right-align");
+            }
+
+            function pressKey(token) {
+                if (postEquals) {
+                    tokens = [];
+                    resetPostEquals();
+                }
+
+                let outputToken = token;
+
+                if (!capsLockOn) {
+                    if (token.length === 1 && /^[A-ZÑ]$/.test(token)) {
+                        outputToken = token.toLowerCase();
+                    } else if (token === "Ng") {
+                        outputToken = "ng";
+                    }
+                } else {
+                    if (token === "Ng") {
+                        outputToken = "NG";
+                    }
+                }
+
+                playSoundForToken(token);
+                if (!listenMode) {
+                    tokens.push(outputToken);
+                    refreshDisplay();
+                }
+            }
+
+            function addPlusToken() {
+                if (postEquals) {
+                    tokens = [];
+                    resetPostEquals();
+                }
+                playPlusSound();
+                if (!listenMode) {
+                    tokens.push("+");
+                    refreshDisplay();
+                }
+            }
+
+            function backspace() {
+                if (postEquals) {
+                    tokens = [];
+                    resetPostEquals();
+                    refreshDisplay();
+                    return;
+                }
+                if (tokens.length) {
+                    tokens.pop();
+                    refreshDisplay();
+                }
+            }
+
+            function clearAll() {
+                tokens = [];
+                resetPostEquals();
+                refreshDisplay();
+            }
+
+            function handleEquals() {
+                if (!tokens.length) return;
+
+                const eqStr = tokens.map((t) => (t === "+" ? "+" : t)).join("");
+
+                const resultTokens = tokens.filter((t) => t !== "+");
+                if (!resultTokens.length) {
+                    return;
+                }
+                const resultStr = resultTokens.join("");
+
+                equationDisplaySpan.textContent = eqStr;
+                equationDisplaySpan.classList.add("visible");
+
+                wordDisplaySpan.textContent = resultStr;
+                wordDisplaySpan.classList.add("right-align");
+
+                tokens = resultTokens.slice();
+                postEquals = true;
+
+                speakWholeWord();
+            }
+
+            function speakWholeWord() {
+                if (!tokens.length) return;
+                let cleanText = tokens
+                    .map((t) => (t === "+" ? "" : t))
+                    .join("")
+                    .replace(/\+/g, "")
+                    .trim();
+                if (!cleanText) return;
+
+                const urlTL =
+                    "https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=tl&client=gtx&q=" +
+                    encodeURIComponent(cleanText);
+                const urlEN =
+                    "https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=en&client=gtx&q=" +
+                    encodeURIComponent(cleanText);
+                playSound(urlTL, urlEN);
+            }
+
+            function toggleListenMode() {
+                listenMode = !listenMode;
+                const btn = document.getElementById("listenToggleBtn");
+                btn.textContent = listenMode ? "🔊 Listen mode ON" : "🔇 Listen mode OFF";
+                btn.classList.toggle("active", listenMode);
+            }
+
+            function togglePronounceMode() {
+                pronounceMode = !pronounceMode;
+                const btn = document.getElementById("pronounceToggleBtn");
+                if (pronounceMode) {
+                    currentSoundFolder = "pronounce-sounds/";
+                    btn.textContent = "🗣️ Pronunciation";
+                } else {
+                    currentSoundFolder = "button-sounds/";
+                    btn.textContent = "🗣️ Alphabet";
+                }
+                btn.classList.toggle("active", pronounceMode);
+            }
+
+            function toggleCapsLock() {
+                capsLockOn = !capsLockOn;
+                updateCapsLockUI();
+            }
+
+            function updateCapsLockUI() {
+                if (capsLockOn) {
+                    capslockIndicator.classList.add("on");
+                    capslockBtn.classList.add("active-caps");
+                } else {
+                    capslockIndicator.classList.remove("on");
+                    capslockBtn.classList.remove("active-caps");
+                }
+            }
+
+            const group1Data = [
+                { label: "Mm", token: "M" },
+                { label: "Ss", token: "S" },
+                { label: "Aa", token: "A" },
+                { label: "Ii", token: "I" },
+                { label: "Oo", token: "O" },
+                { label: "Ee", token: "E" },
+                { label: "Bb", token: "B" },
+                { label: "Uu", token: "U" },
+                { label: "Nn", token: "N" },
+                { label: "Tt", token: "T" },
+                { label: "Kk", token: "K" },
+                { label: "Ll", token: "L" },
+                { label: "Ww", token: "W" },
+                { label: "Yy", token: "Y" },
+            ];
+
+            const group2Data = [
+                { label: "Pp", token: "P" },
+                { label: "Rr", token: "R" },
+                { label: "Dd", token: "D" },
+                { label: "Hh", token: "H" },
+                { label: "Cc", token: "C" },
+                { label: "Ff", token: "F" },
+                { label: "Ññ", token: "Ñ" },
+                { label: "Jj", token: "J" },
+                { label: "Qq", token: "Q" },
+                { label: "Vv", token: "V" },
+                { label: "Xx", token: "X" },
+                { label: "Zz", token: "Z" },
+                { label: "Gg", token: "G" },
+                { label: "NGng", token: "Ng" },
+            ];
+
+            const clusters = ["bl", "br", "pr", "pl", "gr", "tr", "dy", "by", "ts", "py", "dr", "kr", "kl"];
+
+            const g1 = document.getElementById("group1Container");
+            group1Data.forEach((item) => {
+                const btn = document.createElement("div");
+                btn.className = "key";
+                btn.textContent = item.label;
+                btn.addEventListener("click", () => pressKey(item.token));
+                g1.appendChild(btn);
+            });
+
+            const g2 = document.getElementById("group2Container");
+            group2Data.forEach((item) => {
+                const btn = document.createElement("div");
+                btn.className = "key";
+                btn.textContent = item.label;
+                btn.addEventListener("click", () => pressKey(item.token));
+                g2.appendChild(btn);
+            });
+
+            const cl = document.getElementById("clustersContainer");
+            clusters.forEach((c) => {
+                const btn = document.createElement("div");
+                btn.className = "cluster";
+                btn.textContent = c;
+                btn.addEventListener("click", () => pressKey(c));
+                cl.appendChild(btn);
+            });
+
+            document.getElementById("speakWordBtn").addEventListener("click", handleEquals);
+            document.getElementById("plusBtn").addEventListener("click", addPlusToken);
+            document.getElementById("backspaceBtn").addEventListener("click", backspace);
+            document.getElementById("clearBtn").addEventListener("click", clearAll);
+            document.getElementById("listenToggleBtn").addEventListener("click", toggleListenMode);
+            document.getElementById("pronounceToggleBtn").addEventListener("click", togglePronounceMode);
+            capslockBtn.addEventListener("click", toggleCapsLock);
+
+            refreshDisplay();
+            updateCapsLockUI();
+        </script>
+    </body>
+</html>
